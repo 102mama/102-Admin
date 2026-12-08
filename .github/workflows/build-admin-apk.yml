@@ -1,0 +1,43 @@
+name: Build 102 Admin Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Auto-locate Project & Build Admin APK
+        run: |
+          if [ ! -f settings.gradle ]; then
+            ZIPF=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIPF" ]; then unzip -o "$ZIPF"; fi
+          fi
+          SETTINGS_PATH=$(find . -name "settings.gradle" | head -n 1)
+          PROJ_DIR=$(dirname "$SETTINGS_PATH")
+          cd "$PROJ_DIR"
+          gradle assembleDebug --no-daemon
+          mkdir -p "$GITHUB_WORKSPACE/release_apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/release_apk/102-Admin.apk"
+
+      - name: Upload 102-Admin.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 102-Admin-APK
+          path: release_apk/102-Admin.apk
